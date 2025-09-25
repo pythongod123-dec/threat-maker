@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Scary Cyber Simulator — (Playful & Educational) — Nightmare Mode</title>
+<style>
+  :root{--bg1:#040406;--bg2:#120114;--accent:#ff3b3b;--muted:#bdbcbc}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#eee;background:radial-gradient(1200px 600px at 10% 10%, rgba(255,59,59,0.03), transparent 10%), linear-gradient(180deg,var(--bg1),var(--bg2));overflow:hidden}
+  .grain{pointer-events:none;position:fixed;inset:0;opacity:0.06;background-image:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.02), transparent 4%), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%23000000" opacity="0.03"/></svg>');mix-blend-mode:overlay}
+  .scanlines{pointer-events:none;position:fixed;inset:0;opacity:0.02;background-image:linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px);background-size:100% 4px}
+  .container{position:relative;z-index:2;max-width:1100px;margin:18px auto;padding:20px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12));box-shadow:0 12px 60px rgba(0,0,0,0.8);backdrop-filter: blur(6px)}
+  header{display:flex;align-items:center;gap:16px}
+  h1{margin:0;font-size:clamp(18px,3vw,30px);letter-spacing:0.6px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button,select{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:10px 14px;border-radius:10px;cursor:pointer}
+  button.primary{background:linear-gradient(90deg,#ff5a5a,#ff2a80);color:white;border:none}
+  .panel{display:grid;grid-template-columns:1fr 380px;gap:18px;margin-top:18px}
+  .main{padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(0,0,0,0.08));min-height:520px;position:relative;overflow:hidden}
+  .side{padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(0,0,0,0.05), rgba(255,255,255,0.01));min-height:520px}
+  .threatCard{margin:10px 0;padding:14px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px dashed rgba(255,255,255,0.03);position:relative;overflow:hidden}
+  .bigThreat{font-family:monospace;font-size:22px;color:var(--accent);margin:6px 0; word-break: break-all;}
+  .imgWrap{display:flex;gap:10px;flex-wrap:wrap}
+  .virusImg{width:80px;height:80px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12));display:flex;align-items:center;justify-content:center;flex-direction:column;padding:8px;overflow:hidden}
+  .virusImg img{width:100%;height:100%;object-fit:cover;border-radius:6px;transform:scale(1);transition:transform 400ms ease}
+  .virusImg:hover img{transform:scale(1.06) rotate(-2deg)}
+  .tiny{font-size:12px;color:rgba(255,255,255,0.6)}
+  .credit{font-size:12px;color:rgba(255,255,255,0.5)}
+  .scaryLine{font-weight:800;color:#ffb2b2;letter-spacing:0.6px;min-height:18px;}
+  .glitch{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+  .glitch span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:72px;font-weight:900;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,0.04)}
+  .flicker{animation:flickerAnim 1.2s steps(2) infinite}
+  @keyframes flickerAnim{0%{opacity:1}10%{opacity:0.2}12%{opacity:1}50%{opacity:0.85}100%{opacity:1}}
+  .shake{animation:shakeAnim 350ms ease-in-out}
+  @keyframes shakeAnim{0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}
+  .pulseBorder{box-shadow:0 0 40px rgba(255,50,50,0.06),0 0 120px rgba(139,44,255,0.02) inset}
+  .overlay-scare{position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 20%, rgba(255,255,255,0.02), transparent 10%),linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.85));display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+  .overlay-scare h2{font-size:clamp(28px,6vw,72px);margin:0;color:#ff6b6b;text-shadow:0 6px 40px rgba(139,44,255,0.2)}
+  .overlay-scare p{color:rgba(255,255,255,0.8);font-size:18px}
+  #particleCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+  .typewriter{font-family:monospace;white-space:pre-wrap}
+  
+  /* --- SCARY EFFECTS STYLES --- */
+  .body-flash { animation: flash-effect 300ms ease-in-out; }
+  @keyframes flash-effect { 50% { filter: invert(1) hue-rotate(180deg) brightness(1.2); } }
+  #fakeCursor { position: fixed; width: 10px; height: 10px; background: var(--accent); border-radius: 50%; pointer-events: none; z-index: 9999; transition: transform 100ms ease-out; }
+  .main:hover, .main:active { cursor: none; }
+  #scareImageOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: black;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  #scareImageOverlay img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.1);
+    animation: scare-zoom 600ms linear;
+  }
+  @keyframes scare-zoom {
+    from { transform: scale(1); opacity: 0.5; }
+    to { transform: scale(1.1); opacity: 1; }
+  }
+
+
+  @media (max-width:900px){.panel{grid-template-columns:1fr}.container{margin:8px;padding:12px}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="scanlines"></div>
+<div id="fakeCursor"></div>
+<div class="container" role="main">
+  <header>
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden><rect width="24" height="24" rx="6" fill="#111"/><path d="M12 3v6" stroke="#ff3b3b" stroke-width="1.2" stroke-linecap="round"/><path d="M6 9h12" stroke="#ff3b3b" stroke-width="1.2" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Scary Cyber Simulator — Nightmare Mode</h1>
+      <div class="tiny">All content is fictional and non-targeted. Use responsibly.</div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <button id="generate" class="primary">Summon Threat</button>
+    <button id="generateMany">Summon 10</button>
+    <select id="styleSelect">
+      <option value="scary">Scary</option>
+      <option value="retro">Retro Terminal</option>
+      <option value="comic">Comic</option>
+      <option value="prank">Prank Mode</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="educational" /> Show mitigation tips</label>
+    <label class="toggle"><input type="checkbox" id="soundToggle" checked /> Sound</label>
+    <label class="toggle"><input type="checkbox" id="jumpscareToggle" checked /> Enable Jump-scare</label>
+    <button id="fullscreenBtn">Toggle Fullscreen</button>
+    <button id="download">Download Log</button>
+  </div>
+
+  <div class="panel">
+    <div class="main" id="main">
+      <canvas id="particleCanvas"></canvas>
+      <div id="feed" style="position:relative;z-index:3"></div>
+      <div class="glitch" id="glitchLayer"></div>
+      <div style="position:relative;z-index:3;margin-top:12px" class="tiny">Tip: Press space to summon quickly. Use Prank Mode for silly lines.</div>
+    </div>
+
+    <aside class="side">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Assets</strong>
+        <span class="tiny">User images</span>
+      </div>
+      <div style="margin-top:12px" class="imgWrap" id="images"></div>
+
+      <div style="margin-top:16px">
+        <strong>Mode</strong>
+        <div class="tiny" style="margin-top:6px">Toggle educational tips to show safety guidance.</div>
+        <div style="margin-top:12px" id="tips"></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <strong>Settings</strong>
+        <div class="tiny" style="margin-top:6px">Threat intensity</div>
+        <input type="range" id="intensity" min="1" max="10" value="7" />
+      </div>
+
+      <div style="margin-top:18px" class="credit">Made for fun — fictional content. No targeting.</div>
+    </aside>
+  </div>
+</div>
+
+<div id="scareImageOverlay">
+  <img id="scareImage" src="" alt="Jump Scare Image" />
+</div>
+
+<script>
+// --- Data ---
+const prefixes = ['Shadow','Black','Night','Specter','Crypt','Void','Neon','Phantom','Iron','Omega','Zero','Raven','Blood','Grim','Ash'];
+const cores = ['Trojan','Worm','Lovebug','Hydra','Phage','Stun','Pulse','Vortex','Hex','Siphon','Reaper','Beacon'];
+const suffixes = ['X','-9000','.exe','Prime','Protocol','Nova','Strike','II','Injection','Node','Core','ZeroDay','Rush','.sys'];
+const descriptions = [
+  'Corrupts icon files and leaves a faint humming noise.',
+  'Spreads via shared drives with a creepy heart-shaped file.',
+  'Simulates network instability and weird keystrokes.',
+  'Encrypts a few mock files and displays a pixelated skull.',
+  'Randomly changes desktop wallpaper to distorted faces.',
+  'Fills the screen with neon parasites and beeping tones.'
+];
+const tips = {
+  'Trojan':'Don\'t run unknown .exe files. Keep backups and use antivirus.',
+  'Worm':'Isolate infected machines; patch network services and scan shares.',
+  'Lovebug':'Beware attachments from unknown senders; validate file extensions.',
+  'Default':'Keep software updated and use principle of least privilege.'
+};
+const userImgs = {
+  'Trojan': 'https://i.ibb.co/G3RvVg6V/trojan.jpg',
+  'Stun':   'https://i.ibb.co/99bmYSZS/stun.jpg',
+  'Lovebug':'https://i.ibb.co/9m1zMycD/I-LOVE.jpg'
+};
+const scaryLines = [
+"I'm here in the static.","The shadows are downloading.","Boot sequence: fear loaded.","Infecting your nightmares...","Your screen won't stop watching.","A thousand popups whisper at midnight.","Neon parasites crawling under pixels.","Cursor moves without a hand.","Files rearrange into riddles.","A heartbeat pulses from the speakers.","The wallpaper smiles back.","Keys type themselves in the dark.","Network lights blink like beating eyes.","System logs write poems about you.","A phantom process hums softly.","The router whispers ancient IPs.","Icons melt into ghostly shapes.","Clipboard keeps secrets it never had.","A ghost cursor draws runes.","Screensaver shows a distant thunderstorm.","The update keeps installing... and installing.","A hidden folder sings in binary.","The task manager hides its own windows.","Your recycle bin refuses to be empty.","An unknown file opens with a sigh.","Printers print pages from the past.","A phantom notification never clears.","The mouse pointer leaves tiny footprints.","Your device dreams in ANSI art.","A faint melody plays from port 13.","The clock ticks in a language you don't know.","Pixels fall like snow and do not melt.","A soft static forms a face for a moment.","The boot logo winks at you.","Background services tell bedtime stories.","A rogue ampersand writes itself into filenames.","The power button hums like a lullaby.","A phantom cursor circles the same icon.","The firewall dreams of dragons.","Commands run backwards for a breath.","A tiny clock rewinds one second, forever.","Your desktop plants a small, impossible tree.","Notifications slip into a slow echo.","A hidden window watches sunsets.","A process named 'silence' eats logs.","Your search history writes poetry.","A subtle static folds the corners of windows.","The network map draws a heart in node-space.","An unread message contains only a single comma.","A distant IP blinks morse for you.","The mouse leaves a faint trail of stars.",
+"It's watching you through the webcam light.", "The memory leak is your sanity.", "Can you hear the dial-up tone from hell?", "It learned your password from your dreams."
+];
+const prankLines = [
+  "Your cookies were eaten by a raccoon.","That file wasn't a secret — it was an instruction manual for a sandwich.","Your cursor is stage-frightened.","All fonts are now comic sans (for a moment).","You have a new follower: a polite ghost."
+];
+const zalgoChars = ['\u030d', '\u030e', '\u0304', '\u0305', '\u033f', '\u0315', '\u031b', '\u0340', '\u0328', '\u0321', '\u0322', '\u0327', '\u034f', '\u035c', '\u035d', '\u035e', '\u035f', '\u0360', '\u0361', '\u0341'];
+
+// --- UPDATED: Real scary image URLs for jump scares ---
+const scaryImages = [
+  'https://i.ibb.co/yFy16F4/scare-face-1.jpg',
+  'https://i.ibb.co/3cYvW1p/scare-figure-1.jpg',
+  'https://i.ibb.co/z4Vp52G/scare-glitch-1.png',
+  'https://i.ibb.co/2N25k2y/scare-face-2.jpg',
+  'https://i.ibb.co/8Y23fN3/scare-hallway-1.jpg'
+];
+
+// --- Preload scary images ---
+scaryImages.forEach(src => {
+    const img = new Image();
+    img.src = src;
+});
+
+// --- Utilities ---
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function addZalgo(text, intensity) {
+    let result = '';
+    for (const char of text) {
+        result += char;
+        if (char.trim() !== '') {
+            const corruptionLevel = Math.min(10, Math.floor(intensity / 2));
+            for (let i = 0; i < corruptionLevel; i++) {
+                if (Math.random() < 0.25) { result += rand(zalgoChars); }
+            }
+        }
+    }
+    return result;
+}
+function makeName(intensity){
+    let name = rand(prefixes)+' '+rand(cores)+' '+rand(suffixes);
+    if (intensity > 6 && Math.random() < 0.5) {
+        name = addZalgo(name, intensity);
+    }
+    return name;
+} 
+
+// DOM refs
+const feed = document.getElementById('feed');
+const images = document.getElementById('images');
+const tipsBox = document.getElementById('tips');
+const generate = document.getElementById('generate');
+const generateMany = document.getElementById('generateMany');
+const educational = document.getElementById('educational');
+const intensity = document.getElementById('intensity');
+const soundToggle = document.getElementById('soundToggle');
+const styleSelect = document.getElementById('styleSelect');
+const jumpscareToggle = document.getElementById('jumpscareToggle');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const fakeCursor = document.getElementById('fakeCursor');
+const scareImageOverlay = document.getElementById('scareImageOverlay');
+const scareImage = document.getElementById('scareImage');
+
+
+function addAssets(){
+  images.innerHTML = '';
+  Object.keys(userImgs).forEach(k=>{
+    const wrap = document.createElement('div');wrap.className='virusImg';
+    const img = document.createElement('img');img.src=userImgs[k];img.alt=k;
+    const label = document.createElement('div');label.className='tiny';label.innerText=k;
+    wrap.appendChild(img);wrap.appendChild(label);images.appendChild(wrap);
+  });
+}
+addAssets();
+
+// Visual systems
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resize(){canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight}
+window.addEventListener('resize',resize);resize();
+function spawnParticles(n){for(let i=0;i<n;i++){particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height, vx:(Math.random()-0.5)*0.6, vy:(Math.random()-0.5)*0.6, size:1+Math.random()*3, life:60+Math.random()*120})}}
+function updateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;ctx.fillStyle='rgba(255,80,80,'+(0.08+Math.random()*0.08)+')';ctx.fillRect(p.x,p.y,p.size,p.size);if(p.life<=0)particles.splice(i,1)}}
+setInterval(()=>{updateParticles()},33);
+
+function showGlitch(text){const l=document.getElementById('glitchLayer');l.innerHTML='';for(let i=0;i<3;i++){const e=document.createElement('span');e.innerText=text;e.style.left=(45+Math.random()*10)+'%';e.style.top=(45+Math.random()*10)+'%';e.style.opacity=0.06+Math.random()*0.2;e.style.transform='translate(-50%,-50%) skew('+((Math.random()*10)-5)+'deg)';l.appendChild(e);}setTimeout(()=>l.innerHTML='',600+Math.random()*800)}
+function shakeMain(){const m=document.getElementById('main');m.classList.add('shake');setTimeout(()=>m.classList.remove('shake'),420)}
+function flickerMain(){const m=document.getElementById('main');m.classList.add('flicker');setTimeout(()=>m.classList.remove('flicker'),900)}
+function flashBodyEffect(){document.body.classList.add('body-flash');setTimeout(()=>document.body.classList.remove('body-flash'),300)}
+
+// Audio handling
+let audioCtx = null;
+function initAudio(){if(audioCtx)return;try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){console.error("Web Audio API not supported.")}}
+function playGlitchSound(intensity){if(!soundToggle.checked||!audioCtx)return;if(audioCtx.state==='suspended'){audioCtx.resume()}const o=audioCtx.createOscillator();const g=audioCtx.createGain();const o2=audioCtx.createOscillator();o.type='square';o2.type='sawtooth';o.frequency.value=120+Math.random()*180;o2.frequency.value=200+Math.random()*220;o.connect(g);o2.connect(g);g.connect(audioCtx.destination);g.gain.value=0.02+(intensity/100);o.start();o2.start();g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.5);setTimeout(()=>{o.stop();o2.stop()},520)}
+function playHeartbeatSound(){if(!soundToggle.checked||!audioCtx)return;const n=audioCtx.currentTime;const g=audioCtx.createGain();g.connect(audioCtx.destination);const o=audioCtx.createOscillator();o.connect(g);o.type='sine';o.frequency.setValueAtTime(50,n);g.gain.setValueAtTime(0.3,n);g.gain.exponentialRampToValueAtTime(0.001,n+0.15);o.start(n);o.stop(n+0.2);setTimeout(()=>{const o2=audioCtx.createOscillator();o2.connect(g);o2.type='sine';o2.frequency.setValueAtTime(50,n+0.25);g.gain.setValueAtTime(0.3,n+0.25);g.gain.exponentialRampToValueAtTime(0.001,n+0.4);o2.start(n+0.25);o2.stop(n+0.45)},250)}
+
+// Typewriter effect
+function typeWriter(e,t,s=25){let i=0;e.innerHTML="";function n(){if(i<t.length){e.innerHTML+=t.charAt(i);i++;setTimeout(n,s)}}n()}
+
+// Fake cursor hijack
+let isCursorGlitching=false;let realMouseX=0,realMouseY=0;
+document.addEventListener('mousemove',e=>{realMouseX=e.clientX;realMouseY=e.clientY;if(!isCursorGlitching){fakeCursor.style.left=realMouseX+'px';fakeCursor.style.top=realMouseY+'px'}});
+function glitchCursor(){if(isCursorGlitching)return;isCursorGlitching=true;const d=1500+Math.random()*1000;const i=setInterval(()=>{const o=(Math.random()-0.5)*50;const y=(Math.random()-0.5)*50;fakeCursor.style.left=(realMouseX+o)+'px';fakeCursor.style.top=(realMouseY+y)+'px';fakeCursor.style.transform=`scale(${1+Math.random()})`},60);setTimeout(()=>{clearInterval(i);isCursorGlitching=false;fakeCursor.style.transform='scale(1)'},d)}
+
+// Jump scare function with images
+function triggerJumpScare(){if(!jumpscareToggle.checked)return;const randomScaryImage=rand(scaryImages);scareImage.src=randomScaryImage;scareImageOverlay.style.display='flex';document.body.style.transition='filter 0.2s';document.body.style.filter='brightness(0.2)';spawnParticles(160);playGlitchSound(100);setTimeout(()=>{scareImageOverlay.style.display='none';document.body.style.filter=''},600)}
+
+// Threat generation
+function genThreat(){const s=styleSelect.value;const i=parseInt(intensity.value,10);const n=makeName(i);const c=cores.find(c=>n.includes(c))||'Unknown';const d=rand(descriptions);const l=s==='prank'?rand(prankLines):rand(scaryLines);const card=document.createElement('div');card.className='threatCard pulseBorder';card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><div><div class="bigThreat">${n}</div><div class="tiny">Type: ${escapeHtml(c)}</div></div><div style="text-align:right;min-width:120px"><div style="padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);font-size:12px;color:var(--muted)">Intensity: ${i}</div></div></div><div style="margin-top:10px;">${escapeHtml(d)}</div><div style="margin-top:12px;font-weight:700;color:var(--accent)" class="scaryLine"></div>`;feed.prepend(card);const scaryLineEl=card.querySelector('.scaryLine');typeWriter(scaryLineEl,l);spawnParticles(6+i*3);showGlitch(l.substring(0,10));playGlitchSound(i*8);if(Math.random()<(i/11)){flickerMain()}if(Math.random()<(i/9)){shakeMain()}if(i>5&&Math.random()<0.3){playHeartbeatSound()}if(i>7&&Math.random()<0.35){glitchCursor()}if(i>8&&Math.random()<0.2){flashBodyEffect()}if(i>7&&Math.random()<0.35){triggerJumpScare()}if(educational.checked){tipsBox.innerText=tips[c]||tips['Default']}}
+
+// Event Listeners
+function handleUserAction(){initAudio();genThreat()}
+generate.addEventListener('click',handleUserAction);
+generateMany.addEventListener('click',()=>{initAudio();for(let i=0;i<10;i++)setTimeout(()=>genThreat(),i*160)});
+document.addEventListener('keydown',e=>{if(e.key===' '){initAudio();e.preventDefault();genThreat()}});
+fullscreenBtn.addEventListener('click',()=>{if(!document.fullscreenElement){document.documentElement.requestFullscreen()}else{document.exitFullscreen()}});
+document.getElementById('download').addEventListener('click',()=>{const t=Array.from(feed.children).slice(0,50).map(n=>n.innerText).join('\n\n---\n\n');const b=new Blob([t],{type:'text/plain'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='threats-log.txt';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)});
+
+// init feed samples
+for(let i=0;i<3;i++)setTimeout(()=>genThreat(),i*140);
+</script>
+</body>
+</html>
